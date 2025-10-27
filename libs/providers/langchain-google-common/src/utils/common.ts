@@ -6,6 +6,33 @@ import {
   normalizeSpeechConfig,
   validateGeminiParams,
 } from "./gemini.js";
+
+const VALID_ASPECT_RATIOS = /^(1:1|2:3|3:2|3:4|4:3|4:5|5:4|9:16|16:9|21:9)$/;
+
+function isImageGenerationModel(modelName: string | undefined): boolean {
+  if (!modelName) {
+    return false;
+  }
+  const lowerModel = modelName.toLowerCase();
+  return lowerModel.includes("image");
+}
+
+function validateAspectRatio(
+  ratio: string | undefined,
+  modelName: string | undefined
+): void {
+  if (!ratio) {
+    return;
+  }
+  if (!isImageGenerationModel(modelName)) {
+    return;
+  }
+  if (!VALID_ASPECT_RATIOS.test(ratio)) {
+    throw new Error(
+      `Invalid aspectRatio "${ratio}". Must be one of: 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9`
+    );
+  }
+}
 import {
   GeminiFunctionDeclaration,
   GeminiFunctionSchema,
@@ -204,6 +231,8 @@ export function copyAIModelParamsInto(
   ret.speechConfig = normalizeSpeechConfig(
     options?.speechConfig ?? params?.speechConfig ?? target?.speechConfig
   );
+  ret.aspectRatio =
+    options?.aspectRatio ?? params?.aspectRatio ?? target?.aspectRatio;
   ret.streaming = options?.streaming ?? params?.streaming ?? target?.streaming;
   const toolChoice = processToolChoice(
     options?.tool_choice,
@@ -225,6 +254,8 @@ export function copyAIModelParamsInto(
   }
 
   ret.labels = options?.labels ?? params?.labels ?? target?.labels;
+
+  validateAspectRatio(ret.aspectRatio, ret.modelName);
 
   return ret;
 }

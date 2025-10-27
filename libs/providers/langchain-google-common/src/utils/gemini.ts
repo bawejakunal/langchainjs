@@ -1676,6 +1676,7 @@ export function getGeminiAPI(config?: GeminiAPIConfig): GoogleAIAPI {
       responseMimeType: parameters.responseMimeType,
       responseModalities: parameters.responseModalities,
       speechConfig: normalizeSpeechConfig(parameters.speechConfig),
+      aspectRatio: parameters.aspectRatio,
     };
 
     // Add the logprobs if explicitly set

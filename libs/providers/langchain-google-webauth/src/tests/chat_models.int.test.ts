@@ -1379,6 +1379,26 @@ const testMultimodalModelNames = [
     platformType: "gcp",
     apiVersion: "v1",
   },
+  {
+    modelName: "gemini-2.5-flash-image-preview",
+    platformType: "gai",
+    apiVersion: "v1beta",
+  },
+  {
+    modelName: "gemini-2.5-flash-image-preview",
+    platformType: "gcp",
+    apiVersion: "v1",
+  },
+  {
+    modelName: "gemini-2.5-flash-image",
+    platformType: "gai",
+    apiVersion: "v1beta",
+  },
+  {
+    modelName: "gemini-2.5-flash-image",
+    platformType: "gcp",
+    apiVersion: "v1",
+  },
 ];
 
 describe.each(testMultimodalModelNames)(
@@ -1435,6 +1455,87 @@ describe.each(testMultimodalModelNames)(
       });
 
       expect(imageCount).toEqual(1);
+    });
+
+    test("aspectRatio 16:9", async () => {
+      const model = newChatGoogle({
+        responseModalities: ["TEXT", "IMAGE"],
+        aspectRatio: "16:9",
+      });
+      const res = await model.invoke(
+        "Draw an image of a sunset over mountains."
+      );
+
+      const content = res?.content;
+      expect(typeof content).toEqual("object");
+      expect(Array.isArray(content)).toEqual(true);
+      expect(content.length).toBeGreaterThanOrEqual(1);
+
+      let imageCount = 0;
+      (content as MessageContentComplex[]).forEach((mc) => {
+        if (mc?.type === "image_url") {
+          imageCount += 1;
+        }
+      });
+
+      expect(imageCount).toBeGreaterThanOrEqual(1);
+    });
+
+    test("aspectRatio 1:1", async () => {
+      const model = newChatGoogle({
+        responseModalities: ["TEXT", "IMAGE"],
+        aspectRatio: "1:1",
+      });
+      const res = await model.invoke("Draw a simple circle.");
+
+      const content = res?.content;
+      expect(typeof content).toEqual("object");
+      expect(Array.isArray(content)).toEqual(true);
+      expect(content.length).toBeGreaterThanOrEqual(1);
+    });
+
+    test("aspectRatio 9:16", async () => {
+      const model = newChatGoogle({
+        responseModalities: ["TEXT", "IMAGE"],
+        aspectRatio: "9:16",
+      });
+      const res = await model.invoke("Draw a tall tree.");
+
+      const content = res?.content;
+      expect(typeof content).toEqual("object");
+      expect(Array.isArray(content)).toEqual(true);
+      expect(content.length).toBeGreaterThanOrEqual(1);
+    });
+
+    test("aspectRatio 4:3", async () => {
+      const model = newChatGoogle({
+        responseModalities: ["TEXT", "IMAGE"],
+        aspectRatio: "4:3",
+      });
+      const res = await model.invoke("Draw a landscape scene.");
+
+      const content = res?.content;
+      expect(typeof content).toEqual("object");
+      expect(Array.isArray(content)).toEqual(true);
+      expect(content.length).toBeGreaterThanOrEqual(1);
+    });
+
+    test("invalid aspectRatio throws error", async () => {
+      expect(() => {
+        newChatGoogle({
+          responseModalities: ["TEXT", "IMAGE"],
+          aspectRatio: "5:5",
+        });
+      }).toThrow(/Invalid aspectRatio/);
+    });
+
+    test("invalid aspectRatio format throws error", async () => {
+      expect(() => {
+        newChatGoogle({
+          responseModalities: ["TEXT", "IMAGE"],
+          aspectRatio: "invalid",
+        });
+      }).toThrow(/Invalid aspectRatio/);
     });
   }
 );

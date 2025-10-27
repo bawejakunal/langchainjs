@@ -138,6 +138,15 @@ export interface GoogleThinkingConfig {
   includeThoughts?: boolean;
 }
 
+export interface GoogleImageConfig {
+  /**
+   * Aspect ratio for image generation.
+   * Only applicable to image generation models.
+   * Supported values: 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9
+   */
+  aspectRatio?: string;
+}
+
 export type GooglePrebuiltVoiceName = string;
 
 export interface GooglePrebuiltVoiceConfig {
@@ -375,11 +384,10 @@ export interface GoogleAIModelParams extends GoogleModelParams {
   speechConfig?: GoogleSpeechConfig | GoogleSpeechConfigSimplified;
 
   /**
-   * Aspect ratio for image generation.
+   * Image generation configuration.
    * Only applicable to image generation models.
-   * Supported values: 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9
    */
-  aspectRatio?: string;
+  imageConfig?: GoogleImageConfig;
 }
 
 export type GoogleAIToolType = BindToolsInput | GeminiTool;

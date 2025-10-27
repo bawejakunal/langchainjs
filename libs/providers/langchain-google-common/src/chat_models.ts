@@ -220,7 +220,7 @@ export abstract class ChatGoogleBase<AuthOptions>
 
   responseModalities?: GoogleAIModelModality[];
 
-  aspectRatio?: string;
+  imageConfig?: GoogleImageConfig;
 
   // May intentionally be undefined, meaning to compute this.
   convertSystemMessageToHumanContent: boolean | undefined;

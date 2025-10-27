@@ -48,6 +48,44 @@ function propSum(o: Record<string, number>): number {
     .reduce((acc, val) => acc + val);
 }
 
+/**
+ * Parse PNG dimensions from a base64 data URL.
+ * Returns { width, height } or null if parsing fails.
+ */
+function parsePngDimensions(dataUrl: string): { width: number; height: number } | null {
+  try {
+    if (!dataUrl.startsWith("data:image/png;base64,")) {
+      return null;
+    }
+    const base64Data = dataUrl.split(",")[1];
+    const buffer = Buffer.from(base64Data, "base64");
+    
+    if (buffer.length < 24) {
+      return null;
+    }
+    
+    const width = buffer.readUInt32BE(16);
+    const height = buffer.readUInt32BE(20);
+    
+    return { width, height };
+  } catch (error) {
+    return null;
+  }
+}
+
+const ASPECT_RATIO_DIMENSIONS: Record<string, { width: number; height: number }> = {
+  "1:1": { width: 1024, height: 1024 },
+  "2:3": { width: 832, height: 1248 },
+  "3:2": { width: 1248, height: 832 },
+  "3:4": { width: 864, height: 1184 },
+  "4:3": { width: 1184, height: 864 },
+  "4:5": { width: 896, height: 1152 },
+  "5:4": { width: 1152, height: 896 },
+  "9:16": { width: 768, height: 1344 },
+  "16:9": { width: 1344, height: 768 },
+  "21:9": { width: 1536, height: 672 },
+};
+
 const weatherToolSchema = z.object({
   locations: z
     .array(z.object({ name: z.string() }))
@@ -1457,10 +1495,10 @@ describe.each(testMultimodalModelNames)(
       expect(imageCount).toEqual(1);
     });
 
-    test("aspectRatio 16:9", async () => {
+    test("imageConfig with aspectRatio 16:9", async () => {
       const model = newChatGoogle({
         responseModalities: ["TEXT", "IMAGE"],
-        aspectRatio: "16:9",
+        imageConfig: { aspectRatio: "16:9" },
       });
       const res = await model.invoke(
         "Draw an image of a sunset over mountains."
@@ -1475,16 +1513,25 @@ describe.each(testMultimodalModelNames)(
       (content as MessageContentComplex[]).forEach((mc) => {
         if (mc?.type === "image_url") {
           imageCount += 1;
+          const imageUrl = (mc as MessageContentImageUrl).image_url;
+          if (typeof imageUrl === "string") {
+            const dimensions = parsePngDimensions(imageUrl);
+            expect(dimensions).not.toBeNull();
+            if (dimensions) {
+              expect(dimensions.width).toBe(ASPECT_RATIO_DIMENSIONS["16:9"].width);
+              expect(dimensions.height).toBe(ASPECT_RATIO_DIMENSIONS["16:9"].height);
+            }
+          }
         }
       });
 
       expect(imageCount).toBeGreaterThanOrEqual(1);
     });
 
-    test("aspectRatio 1:1", async () => {
+    test("imageConfig with aspectRatio 1:1", async () => {
       const model = newChatGoogle({
         responseModalities: ["TEXT", "IMAGE"],
-        aspectRatio: "1:1",
+        imageConfig: { aspectRatio: "1:1" },
       });
       const res = await model.invoke("Draw a simple circle.");
 
@@ -1492,12 +1539,30 @@ describe.each(testMultimodalModelNames)(
       expect(typeof content).toEqual("object");
       expect(Array.isArray(content)).toEqual(true);
       expect(content.length).toBeGreaterThanOrEqual(1);
+
+      let imageCount = 0;
+      (content as MessageContentComplex[]).forEach((mc) => {
+        if (mc?.type === "image_url") {
+          imageCount += 1;
+          const imageUrl = (mc as MessageContentImageUrl).image_url;
+          if (typeof imageUrl === "string") {
+            const dimensions = parsePngDimensions(imageUrl);
+            expect(dimensions).not.toBeNull();
+            if (dimensions) {
+              expect(dimensions.width).toBe(ASPECT_RATIO_DIMENSIONS["1:1"].width);
+              expect(dimensions.height).toBe(ASPECT_RATIO_DIMENSIONS["1:1"].height);
+            }
+          }
+        }
+      });
+
+      expect(imageCount).toBeGreaterThanOrEqual(1);
     });
 
-    test("aspectRatio 9:16", async () => {
+    test("imageConfig with aspectRatio 9:16", async () => {
       const model = newChatGoogle({
         responseModalities: ["TEXT", "IMAGE"],
-        aspectRatio: "9:16",
+        imageConfig: { aspectRatio: "9:16" },
       });
       const res = await model.invoke("Draw a tall tree.");
 
@@ -1507,10 +1572,10 @@ describe.each(testMultimodalModelNames)(
       expect(content.length).toBeGreaterThanOrEqual(1);
     });
 
-    test("aspectRatio 4:3", async () => {
+    test("imageConfig with aspectRatio 4:3", async () => {
       const model = newChatGoogle({
         responseModalities: ["TEXT", "IMAGE"],
-        aspectRatio: "4:3",
+        imageConfig: { aspectRatio: "4:3" },
       });
       const res = await model.invoke("Draw a landscape scene.");
 
@@ -1524,7 +1589,7 @@ describe.each(testMultimodalModelNames)(
       expect(() => {
         newChatGoogle({
           responseModalities: ["TEXT", "IMAGE"],
-          aspectRatio: "5:5",
+          imageConfig: { aspectRatio: "5:5" },
         });
       }).toThrow(/Invalid aspectRatio/);
     });
@@ -1533,7 +1598,7 @@ describe.each(testMultimodalModelNames)(
       expect(() => {
         newChatGoogle({
           responseModalities: ["TEXT", "IMAGE"],
-          aspectRatio: "invalid",
+          imageConfig: { aspectRatio: "invalid" },
         });
       }).toThrow(/Invalid aspectRatio/);
     });

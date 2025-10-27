@@ -17,19 +17,19 @@ function isImageGenerationModel(modelName: string | undefined): boolean {
   return lowerModel.includes("image");
 }
 
-function validateAspectRatio(
-  ratio: string | undefined,
+function validateImageConfig(
+  imageConfig: GoogleAIModelParams["imageConfig"],
   modelName: string | undefined
 ): void {
-  if (!ratio) {
+  if (!imageConfig) {
     return;
   }
   if (!isImageGenerationModel(modelName)) {
     return;
   }
-  if (!VALID_ASPECT_RATIOS.test(ratio)) {
+  if (imageConfig.aspectRatio && !VALID_ASPECT_RATIOS.test(imageConfig.aspectRatio)) {
     throw new Error(
-      `Invalid aspectRatio "${ratio}". Must be one of: 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9`
+      `Invalid aspectRatio "${imageConfig.aspectRatio}". Must be one of: 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9`
     );
   }
 }
@@ -231,8 +231,8 @@ export function copyAIModelParamsInto(
   ret.speechConfig = normalizeSpeechConfig(
     options?.speechConfig ?? params?.speechConfig ?? target?.speechConfig
   );
-  ret.aspectRatio =
-    options?.aspectRatio ?? params?.aspectRatio ?? target?.aspectRatio;
+  ret.imageConfig =
+    options?.imageConfig ?? params?.imageConfig ?? target?.imageConfig;
   ret.streaming = options?.streaming ?? params?.streaming ?? target?.streaming;
   const toolChoice = processToolChoice(
     options?.tool_choice,
@@ -255,7 +255,7 @@ export function copyAIModelParamsInto(
 
   ret.labels = options?.labels ?? params?.labels ?? target?.labels;
 
-  validateAspectRatio(ret.aspectRatio, ret.modelName);
+  validateImageConfig(ret.imageConfig, ret.modelName);
 
   return ret;
 }
